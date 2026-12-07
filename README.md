@@ -273,24 +273,23 @@ The questions, with what `08_questions.sql` returns for the default run
 4. *What was the closest any drone came to a manned aircraft?* About 1,139 m horizontally, between TFD301 (RT-0018) and the non-cooperative drone RT-0010 at 14:13:09.
 5. *Which drone stopped broadcasting Remote ID, and did radar keep tracking it?* TFD-UAS-0002 (radar track RT-0005): silent for 97 s from 14:17:55 (after an 18 s gap just before), with 96 radar updates during the silence.
 
-What we saw with Toolbelt 0.3.38, `gemma4:26b` on Ollama, the seven views
-above and the conventions added:
+What we saw with `gemma4:26b` on Ollama, the seven views above and the
+conventions added:
 
-- **Chat:** all five right, 25 s to under 2 minutes each (10 to 65 s with
-  the model's thinking off, see below). It shows the SQL it ran and usually gives
-  the detail: zone names and times, each drone's closest distance and when,
-  the 1,139 m pair, both Remote ID gaps with their radar updates. In two of
-  three runs it gave question 4 the time the pair first came within a second
-  of each other (14:13:02) instead of the time of the closest point (14:13:09).
-- **`toolbelt_ask`:** shorter answers, the right tracks and numbers: the five
+- **Chat** (Toolbelt 0.3.38): all five right, 25 s to under 2 minutes each.
+  It shows the SQL it ran and usually gives the detail: zone names and times,
+  each drone's closest distance and when, the 1,139 m pair, both Remote ID
+  gaps with their radar updates. In two of three runs it gave question 4 the
+  time the pair first came within a second of each other (14:13:02) instead
+  of the time of the closest point (14:13:09).
+- **`toolbelt_ask`** (Toolbelt 0.3.39): all five right in two runs, 16 to
+  41 s each (question 1 about 40 s, 2 about 30 s, 3 about 23 s, 4 about 16 s,
+  5 about 27 s). Shorter answers with the right tracks and numbers: the five
   tracks, the four zone entries with their times, the four drones (without
   distances unless you ask), 1,139 m, and TFD-UAS-0002 with its radar track.
-  17 to 41 s each. Those `toolbelt_ask` answers need the
-  model's own thinking off. Ollama turns thinking on by default for gemma4,
-  and Toolbelt 0.3.38 doesn't turn it off, so `toolbelt_ask` used its time and
-  output budget on reasoning and answered only question 2 (in 2 to 3 minutes);
-  we measured the answers above with thinking off. Until a Toolbelt release
-  turns it off, use the chat (or an agent's own SQL through `toolbelt_sql`).
+  Ollama turns thinking on by default for gemma4; Toolbelt 0.3.39 and later
+  turn it off for this step when the model server is Ollama. On 0.3.38,
+  which didn't, `toolbelt_ask` answered only question 2.
 
 Rewording the questions to ask for more at once ("…and how close did each
 get?") made `toolbelt_ask` split them into parts and drop facts, so keep them
