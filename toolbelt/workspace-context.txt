@@ -1,0 +1,8 @@
+Track fusion conventions:
+- The data is one recorded run. "Now", "the last N minutes" and "recent" are relative to the latest time in the data, (SELECT MAX(ts) FROM track_fusion.fused_blind), never NOW() or the wall clock.
+- fused_blind has one row per radar update of a track (radar_track_id, ts, lat, lon, alt_m) with what the other sensors attached to it (sensor_count, uas_id, icao24, emitter_id, classification, auth_status). track_identity has one row per radar track.
+- Drones: classification IN ('uas', 'cooperative_uas'). Manned aircraft: classification = 'manned_aircraft'. Not authorised: auth_status IN ('non_cooperative', 'unauthorised_cooperative'). Only tracks with track_identity.confirmed = true count.
+- The airfield centre is the position of the Remote ID receiver: the row of track_fusion.sensors with sensor_id = 'RID-1' (its lat, lon). Distance in metres: GEODIST(lon1, lat1, lon2, lat2).
+- The distance between two tracks compares positions at the same moment: fused_blind rows of the two tracks less than 1 second apart, ABS(TIMESTAMPDIFF(MILLISECOND, a.ts, b.ts)) < 1000.
+- alert_signal_loss: one row per gap in a sensor's reports. track_id is that sensor's own id (for source = 'remoteid' it is the drone's uas_id), fused_radar_track the radar track it is fused with, gap_s how long it was silent, radar_updates_during_gap how many radar updates came in meanwhile.
+- Answer per track: one row per radar_track_id with its closest distance and the time of that closest point, ARG_MIN(distance, ts).

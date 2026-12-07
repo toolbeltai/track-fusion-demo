@@ -234,26 +234,67 @@ run, so treat it as a starting point.
 
 ## Ask about it with Toolbelt
 
-> Not yet verified. This section gets checked when the Toolbelt 0.3 offline
-> kit is rehearsed; until then treat the steps as a sketch. The SQL answers
-> below are verified.
+Toolbelt 0.3 answers questions about these views in plain language once they
+are part of a workspace. Registering moves no data: Toolbelt records the views
+and reads them in place.
 
-Toolbelt can answer questions about these tables in plain language if they're
-registered as assets. As an admin, open **Admin → Public assets → Register
-existing table** and register, by `schema.table`:
-`track_fusion.track_identity`, `track_fusion.fused_blind`,
-`track_fusion.alert_zone_events`, `track_fusion.alert_signal_loss`,
-`track_fusion.alert_anomalous_flight` and `track_fusion.zones`. Then ask in
-the chat, or through the MCP `toolbelt_ask` tool.
+1. Make the views part of a workspace. With the self-host kit
+   (`toolbelt-selfhost/x86-gpu-0.3`), from its folder:
 
-Questions to try, with what the SQL in `08_questions.sql` returns for the
-default run (`--seed 42`), so you can check the answers:
+   ```bash
+   ./register-tables.sh "Track fusion" track_fusion.track_identity track_fusion.fused_blind \
+     track_fusion.alert_zone_events track_fusion.alert_signal_loss track_fusion.alert_anomalous_flight \
+     track_fusion.zones track_fusion.sensors
+   ```
 
-1. *Which tracks were seen by 3 or more sensors in the last 10 minutes?* Five: the four authorised survey drones (4 sensors each) and aircraft TFD102 (3).
-2. *Which tracks entered a restricted or no-fly zone, and when?* A non-cooperative drone entered the airfield core at 14:12:24 (critical); the fast drone entered the west approach corridor at 14:23:19 (high); aircraft TFD101 and TFD102 entered the corridor at 14:06:34 and 14:26:34 (info).
-3. *Which drones that aren't authorised came within 3 km of the airfield?* Four: three non-cooperative drones (closest 580 m, 1,709 m, 2,187 m) and one broadcasting serial TFD-UAS-9001, which isn't in the registry (2,216 m).
-4. *What was the closest any drone came to a manned aircraft?* About 1,140 m horizontally, between TFD301 and a non-cooperative drone at 14:13:09.
-5. *Which drone stopped broadcasting Remote ID, and did radar keep tracking it?* TFD-UAS-0002: silent for 97 s from 14:17:55 (after an 18 s gap just before), with 96 radar updates during the silence.
+   Or have an agent connected to the workspace's MCP address call
+   `toolbelt_register_table` once per view, with the argument `table`
+   (`{"table": "track_fusion.fused_blind"}`). In 0.3, Admin → Public assets
+   makes a catalog entry, not part of a workspace; don't use it for this.
+2. Tell the workspace the conventions. In the console, open the workspace,
+   Overview → Add Metadata → Custom, name it "Track fusion conventions" and
+   paste [`toolbelt/workspace-context.txt`](toolbelt/workspace-context.txt).
+   It says that "the last 10 minutes" means the end of the recorded run (the
+   data isn't live), where the airfield centre is, which classes count as
+   drones and as not authorised, and that two tracks are compared at the same
+   moment. Without it the model used the wall clock for question 1, guessed
+   the airfield's position for question 3 and compared positions minutes
+   apart for question 4. If you stream live data through Kafka, drop the
+   first line.
+3. Ask in the workspace's chat, or with `toolbelt_ask` over the workspace's
+   MCP address.
+
+The questions, with what `08_questions.sql` returns for the default run
+(`--seed 42`), so you can check the answers:
+
+1. *Which tracks were seen by 3 or more sensors in the last 10 minutes?* Five: the four authorised survey drones (RT-0002, RT-0005, RT-0006, RT-0007, 4 sensors each) and aircraft TFD102 (RT-0025, 3).
+2. *Which tracks entered a restricted or no-fly zone, and when?* A non-cooperative drone (RT-0013) entered the airfield core at 14:12:24 (critical); the fast drone (RT-0022) entered the west approach corridor at 14:23:19 (high); aircraft TFD101 (RT-0011) and TFD102 (RT-0025) entered the corridor at 14:06:34 and 14:26:34 (info).
+3. *Which drones that aren't authorised came within 3 km of the airfield?* Four: three non-cooperative drones (RT-0013 closest at 580 m, RT-0010 at 1,709 m, RT-0015 at 2,187 m) and RT-0009 broadcasting serial TFD-UAS-9001, which isn't in the registry (2,216 m).
+4. *What was the closest any drone came to a manned aircraft?* About 1,139 m horizontally, between TFD301 (RT-0018) and the non-cooperative drone RT-0010 at 14:13:09.
+5. *Which drone stopped broadcasting Remote ID, and did radar keep tracking it?* TFD-UAS-0002 (radar track RT-0005): silent for 97 s from 14:17:55 (after an 18 s gap just before), with 96 radar updates during the silence.
+
+What we saw with Toolbelt 0.3.38, `gemma4:26b` on Ollama, the seven views
+above and the conventions added:
+
+- **Chat:** all five right, 25 s to under 2 minutes each (10 to 65 s with
+  the model's thinking off, see below). It shows the SQL it ran and usually gives
+  the detail: zone names and times, each drone's closest distance and when,
+  the 1,139 m pair, both Remote ID gaps with their radar updates. In two of
+  three runs it gave question 4 the time the pair first came within a second
+  of each other (14:13:02) instead of the time of the closest point (14:13:09).
+- **`toolbelt_ask`:** shorter answers, the right tracks and numbers: the five
+  tracks, the four zone entries with their times, the four drones (without
+  distances unless you ask), 1,139 m, and TFD-UAS-0002 with its radar track.
+  17 to 41 s each. Those `toolbelt_ask` answers need the
+  model's own thinking off. Ollama turns thinking on by default for gemma4,
+  and Toolbelt 0.3.38 doesn't turn it off, so `toolbelt_ask` used its time and
+  output budget on reasoning and answered only question 2 (in 2 to 3 minutes);
+  we measured the answers above with thinking off. Until a Toolbelt release
+  turns it off, use the chat (or an agent's own SQL through `toolbelt_sql`).
+
+Rewording the questions to ask for more at once ("…and how close did each
+get?") made `toolbelt_ask` split them into parts and drop facts, so keep them
+short and ask a follow-up instead.
 
 ## Files
 
@@ -267,6 +308,7 @@ kinetica.py        minimal REST client (/execute/sql, /insert/records/json)
 stream_kafka.py    optional Kafka replay (confluent-kafka)
 sql/               01-08 in order, optional/ for Kafka and your own ADS-B
 experiments/       clock-offset experiment, refresh helper
+toolbelt/          conventions to add to a Toolbelt workspace
 ```
 
 ## License
