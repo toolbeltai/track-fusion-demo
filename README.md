@@ -215,7 +215,7 @@ The raw tables mirror simple JSON messages, one per sensor report. To bring
 your own feeds:
 
 - **Map, don't reshape.** Keep your sensor's native fields in its raw table and do the unit and name mapping in the `v_*` view, like `v_adsb` does for feet and knots.
-- **Convert messages that arrive as XML to JSON or Avro first.** Kinetica's Kafka sources take JSON, GeoJSON or Avro, and file loads take delimited text, JSON/GeoJSON, Parquet, Avro or Shapefile; none take XML. A small converter in front of Kafka (one topic per sensor) is the usual answer.
+- **Convert messages that arrive as XML to JSON or Avro first.** Kinetica's Kafka sources take JSON, GeoJSON or Avro, and file loads take delimited text, JSON/GeoJSON, Parquet, Avro or Shapefile; none take XML. A small converter in front of Kafka (one topic per sensor) is the usual answer. [`uci/`](uci/) is a worked example for UCI messages: a converter, a common-operating-picture data model, and the ingest rates and query times we measured.
 - **Measure each sensor's clock offset** and put it in `sensors.clock_offset_ms`. One way is to fly a cooperative target (Remote ID or ADS-B, which are GNSS-timed) and find the time shift that minimises its distance to the other sensor's reports.
 - **Set gates from measured noise**, roughly 3σ of the combined sensor and anchor error, in `sensors.gate_m` / `gate_deg`.
 
